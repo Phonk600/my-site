@@ -1,29 +1,249 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Happy New Year 2027</title>
-  <style>
-    body { background:#14143a; font-family:Georgia,serif; text-align:center; padding:30px 15px; }
-    .letter { background:#fff8e7; color:#333; max-width:400px; margin:auto; padding:30px 20px; border-radius:15px; line-height:1.7; }
-    h1 { color:#c0392b; }
-    audio { width:100%; margin-top:20px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy New Year 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  body { --orb:#fff1a8; --hill:#8aa6c9; --sea:#5aa6c4; --sky:linear-gradient(#5b8fd0,#b9d3ee 40%,#ffd9b0 70%); margin:0; color:#fff; font-family:Nunito,system-ui,sans-serif; text-align:center; }
+  body.day { --orb:#fff7c2; --sky:linear-gradient(#3f7fc4,#a9d4f5 45%,#e4f4ff 70%); }
+  body.sunset { --orb:#ffe08a; --hill:#a85c86; --sea:#8d4d7e; --sky:linear-gradient(#2c1f5e,#7b3f8c 22%,#e0607e 42%,#ff9e5e 58%,#ffd27a 70%); }
+  body.night { --orb:#eef4ff; --hill:#253858; --sea:#142c4c; --sky:linear-gradient(#050818,#142447 45%,#34507f 70%); }
+  #sky, #scene, #water { position:fixed; inset:0; width:100%; height:100%; }
+  #sky { z-index:-3; background:var(--sky); }
+  #scene { z-index:-2; }
+  #water { z-index:-1; object-fit:cover; object-position:center bottom; image-rendering:pixelated; }
+  .dark { opacity:0; } .night .dark { opacity:1; }
+
+  #cover { padding:7vh 15px 0; text-shadow:0 2px 10px #0009; }
+  #date { margin:0 0 18px; }
+  h1, .letter p:first-of-type, .letter p:last-of-type, .player b { font-family:"Berkshire Swash",cursive; font-weight:400; }
+  h1 { font-size:min(14vw,62px); line-height:1.15; margin:0 0 20px; animation:rise 1s both; }
+  .hint { font-size:14px; }
+
+  #clock { display:flex; justify-content:center; align-items:center; gap:3px; margin:0 0 8px; text-shadow:none; }
+  .card { position:relative; width:26px; height:38px; perspective:120px; font:800 26px Nunito,system-ui,sans-serif; }
+  .card span { position:absolute; left:0; width:100%; height:19px; overflow:hidden; backface-visibility:hidden; }
+  .card .top { top:0; line-height:38px; background:#151515; border-radius:5px 5px 0 0; border-bottom:1px solid #000; box-sizing:border-box; transform-origin:bottom; }
+  .card .bot { top:19px; line-height:0; background:#202020; border-radius:0 0 5px 5px; transform-origin:top; }
+  .card .fold { animation:fold .25s ease-in both; }
+  .card .unfold { animation:unfold .25s .25s ease-out both; }
+  .colon { font-weight:800; margin:0 2px; }
+  #ampm { font-size:12px; font-weight:800; margin-left:4px; }
+
+  .btn, .ticket span, .letter, .player { border:1px solid #fff9; box-shadow:inset 0 1px 1px #fff, inset 0 -8px 16px #ffffff30, 0 6px 16px #0003; }
+  .btn { font:800 20px Nunito,system-ui,sans-serif; padding:13px 30px; border-radius:30px; background:linear-gradient(135deg,#ffb3cc,#ff6f9f); color:#fff; cursor:pointer; }
+  .btn.ticket { display:inline-flex; padding:0; border:0; background:none; box-shadow:none; touch-action:none; }
+  .ticket span { padding:15px 24px; background:linear-gradient(135deg,#ffffff77,#ffffff22 50%,#ff6f9fcc); }
+  .ticket .main { border-radius:28px 6px 6px 28px; }
+  .ticket .stub { border-radius:6px 28px 28px 6px; }
+  .ticket .holes { display:flex; flex-direction:column; justify-content:space-evenly; padding:0 1px; border:0; background:none; box-shadow:none; }
+  .holes i { width:4px; height:4px; border-radius:50%; background:#fff; }
+  button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+
+  #page { display:none; padding:0 15px; }
+  .phase { min-height:100vh; min-height:100svh; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:20px 0; box-sizing:border-box; }
+  .photo { width:min(70vw,260px); aspect-ratio:1; object-fit:cover; border:8px solid #fff; box-shadow:0 5px 15px #0004; transform:rotate(-3deg); }
+  .player { display:flex; align-items:center; gap:10px; width:280px; margin:25px 0; padding:8px; border-radius:18px; background:#ff6f9f; }
+  .player img { width:48px; height:48px; border-radius:10px; object-fit:cover; }
+  .player b { flex:1; text-align:left; }
+  .player button { width:40px; height:40px; border:0; border-radius:50%; }
+  .scroll-hint { font-weight:800; text-shadow:0 2px 8px #0009; animation:bob 1.2s ease-in-out infinite alternate; }
+
+  .letter { box-sizing:border-box; width:100%; max-width:400px; padding:25px 20px; border-radius:24px; background:linear-gradient(160deg,#fffe,#ffeef4dd); color:#6d3b50; line-height:1.7; clip-path:none; transition:none; }
+  .letter::before { content:"💌"; display:block; font-size:40px; }
+  .letter p { text-align:left; opacity:0; transform:translateY(30px); transition:opacity .7s, transform .7s; }
+  .letter p:first-of-type { font-size:28px; }
+  .letter p.seen { opacity:1; transform:none; }
+
+  @keyframes rise { from { opacity:0; transform:translateY(24px); } }
+  @keyframes bob { to { transform:translateY(8px); } }
+  @keyframes fold { to { transform:rotateX(-90deg); } }
+  @keyframes unfold { from { transform:rotateX(90deg); } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important; } }
+</style>
 </head>
 <body>
-  <div class="letter">
-    <h1>🎆 Happy New Year 2027! 🎆</h1>
+<div id="sky"></div>
+<svg id="scene" viewBox="0 0 360 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<canvas id="water" width="90" height="175" aria-hidden="true"></canvas>
 
-    <!-- EDIT YOUR LETTER BELOW -->
-    <p>Dear Friend,</p>
-    <p>Thank you for being part of my year. I hope 2027 brings you good health, happiness, and many reasons to smile.</p>
-    <p>May your dreams come a little closer this year. ✨</p>
-    <p>With love,<br>Your Name</p>
-    <!-- END OF LETTER -->
+<div id="cover">
+  <div id="clock" role="timer"><div class="card"></div><div class="card"></div><span class="colon">:</span><div class="card"></div><div class="card"></div><span id="ampm"></span></div>
+  <p id="date"></p>
+  <h1>Happy New Year<br>2027</h1>
+  <button class="btn ticket" id="open"><span class="main">💌 Read Letter</span><span class="holes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="stub" aria-hidden="true">✂</span></button>
+  <p class="hint">Tap, or pull the stub to tear it open</p>
+</div>
 
-    <p>🎵 Press play while you read</p>
-    <audio controls loop src="music.mp3"></audio>
-  </div>
+<div id="page">
+  <section class="phase">
+    <img class="photo" src="photo.jpg" alt="Our photo">
+    <div class="player">
+      <img src="cover.jpg" alt="Music cover">
+      <b>My Song Title</b>
+      <button id="play" aria-label="Play or pause">▶</button>
+    </div>
+    <p class="scroll-hint">Scroll down ↓</p>
+  </section>
+
+  <section class="phase" id="second">
+    <div class="letter">
+      <!-- EDIT YOUR LETTER BELOW -->
+      <p>Dear Khiem,</p>
+      <p>Happy New Year! And I can't believe nga mag college na us, HAHAHAHAH. Anyway, thank you for being with me, heheheh.</p>
+      <p>Don't mind sa picture, usa ra ako i butang kay wala man tay kaayoy picture gud, HAHAHAHAHAH. Diba noh, yeeh.</p>
+      <p>And also, I made this kay... you can say nga (wa kuy lingaw), and I tried so many attempts in making this. Maka suya man gud tung naa nakita nako, hahahah.</p>
+      <p>Anyway, diba... literally nga kita na gyd?? AS IN? Hahahhaha. If do, salaamaaatayyy, hahaha, cuz first thought nako sa imo kay kanang... basta oyy, nga parabang hard to get bah. Sa G-10 nya, wako nag expect nga amm... kita na (depende kung atik² satu sa imo), HAHAHAHAH.</p>
+      <p>By the way, thank you for accepting me, and I know we can pull this off atu amm. rs 😁</p>
+      <p>So I guess mao nani, hahaha. Second confession naman guro ni, HAHAHAHHAH. Daghanay pakay pangutana sko utok but yeh, maybe tama ka, sunod nalang guro, HAHAHA.</p>
+      <p>This 2027, I hope you stay healthy and happy, and reach your dreams one step at a time. ✨</p>
+      <p>Yours truly,<br>P4uL :)<br>December 31, 2026</p>
+      <!-- END OF LETTER -->
+      <button class="btn" id="back">Back</button>
+    </div>
+  </section>
+</div>
+<audio id="song" loop preload="none" src="music.mp3"></audio>
+
+<script>
+const $ = id => document.getElementById(id);
+const song = $("song");
+const letter = document.querySelector(".letter");
+const preview = location.search.slice(1);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Flip clock
+const half = (name, n) => `<span class="${name}">${n}</span>`;
+function flip(card, n) {
+  const old = card.dataset.n;
+  if (old === n) return;
+  card.dataset.n = n;
+  card.innerHTML = old === undefined || calm
+    ? half("top", n) + half("bot", n)
+    : half("top", n) + half("bot", old) + half("top fold", old) + half("bot unfold", n);
+}
+function tick() {
+  const now = new Date(), h = now.getHours();
+  const digits = String(h % 12 || 12).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+  document.querySelectorAll(".card").forEach((card, i) => flip(card, digits[i]));
+  $("ampm").textContent = h < 12 ? "AM" : "PM";
+  $("date").textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  const auto = h >= 18 || h < 5 ? "night" : h >= 17 ? "sunset" : h >= 10 ? "day" : "morning";
+  const mode = ["morning", "day", "sunset", "night"].includes(preview) ? preview : auto;
+  if (document.body.className !== mode) document.body.className = mode;
+}
+tick();
+setInterval(tick, 1000);
+
+// Scenery
+const rand = (a, b) => a + Math.random() * (b - a);
+let art = '<g class="dark" fill="#fff">';
+for (let i = 0; i < 35; i++) art += `<circle cx="${rand(0, 360)}" cy="${rand(0, 340)}" r="${rand(.5, 1.5)}"/>`;
+art += '</g><circle cx="280" cy="340" r="45" style="fill:var(--orb)" opacity=".25"/><circle cx="280" cy="340" r="22" style="fill:var(--orb)"/>';
+[[370, 30], [400, 50], [435, 70], [470, 90]].forEach(([top, dark]) => {
+  let d = "M0 500";
+  for (let x = 0; x <= 360; x += 30) d += `L${x} ${top + rand(-28, 28)}`;
+  art += `<path d="${d}L360 500Z" style="fill:color-mix(in srgb,#0e3029 ${dark}%,var(--hill))"/>`;
+});
+$("scene").innerHTML = art;
+
+// Pixel water
+const ctx = $("water").getContext("2d");
+let frame = 0;
+function water() {
+  const css = getComputedStyle(document.body);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = css.getPropertyValue("--sea").trim();
+  ctx.fillRect(0, 125, 90, 50);
+  ctx.fillStyle = "#fff";
+  ctx.globalAlpha = .25;
+  for (let y = 127; y < 175; y += 3)
+    for (let i = 0; i < 3; i++)
+      ctx.fillRect((i * 34 + y * 17 + frame * (y % 2 ? 1 : -1) + 9000) % 100 - 5, y, 5, 1);
+  ctx.fillStyle = css.getPropertyValue("--orb").trim();
+  ctx.globalAlpha = .85;
+  for (let y = 126; y < 160; y += 2) {
+    const w = 4 + Math.round(3 * Math.abs(Math.sin(y + frame * .5)));
+    ctx.fillRect(70 - Math.floor(w / 2), y, w, 1);
+  }
+}
+water();
+setInterval(() => {
+  if (document.hidden) return;
+  if (!calm) frame++;
+  water();
+}, 160);
+
+// Pages, music and letter
+function show(open) {
+  $("cover").style.display = open ? "none" : "block";
+  $("page").style.display = open ? "block" : "none";
+  if (!open) letter.classList.remove("open");
+  scrollTo(0, 0);
+}
+$("back").onclick = () => show(false);
+$("play").onclick = () => song.paused ? song.play() : song.pause();
+song.onplay = () => $("play").textContent = "❚❚";
+song.onpause = () => $("play").textContent = "▶";
+const lines = letter.querySelectorAll("p");
+const watcher = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) entry.target.classList.add("seen");
+  });
+}, { rootMargin: "0px 0px -60px 0px" });
+lines.forEach(p => watcher.observe(p));
+$("back").addEventListener("click", () => lines.forEach(p => p.classList.remove("seen")));
+
+// Tear button: the stub follows your finger
+const btn = $("open"), main = btn.querySelector(".main"), stub = btn.querySelector(".stub"), holes = btn.querySelectorAll(".holes i");
+let start = null, x = 0, y = 0, broken = false, busy = false;
+
+function place() {
+  const d = Math.hypot(x, y);
+  if (d > 65) broken = true;
+  stub.style.transform = `translate(${x}px, ${y}px) rotate(${Math.max(-35, Math.min(35, x * .25 + y * .15))}deg)`;
+  main.style.transform = broken ? "" : `translate(${x * .08}px, ${y * .08}px)`;
+  holes.forEach((h, i) => h.style.opacity = broken || i < d / 11 ? 0 : 1);
+}
+function reset() {
+  x = y = 0;
+  broken = busy = false;
+  stub.style.transition = main.style.transition = "";
+  stub.style.opacity = "";
+  place();
+}
+function tear() {
+  busy = true;
+  song.play().catch(() => {});
+  holes.forEach(h => h.style.opacity = 0);
+  main.style.transition = stub.style.transition = "transform .5s ease-in, opacity .5s";
+  main.style.transform = "";
+  stub.style.transform = `translate(${x || 50}px, ${y + 140}px) rotate(70deg)`;
+  stub.style.opacity = 0;
+  setTimeout(() => { show(true); reset(); }, 550);
+}
+btn.onpointerdown = e => {
+  if (busy) return;
+  start = { x: e.clientX, y: e.clientY };
+  stub.style.transition = main.style.transition = "none";
+  btn.setPointerCapture(e.pointerId);
+};
+btn.onpointermove = e => {
+  if (!start) return;
+  x = e.clientX - start.x;
+  y = e.clientY - start.y;
+  place();
+};
+btn.onpointerup = () => {
+  if (!start) return;
+  start = null;
+  if (broken || Math.hypot(x, y) < 6) tear();
+  else reset();
+};
+btn.onpointercancel = () => { start = null; reset(); };
+btn.onclick = e => { if (e.detail === 0 && !busy) tear(); };
+</script>
 </body>
 </html>
