@@ -6,6 +6,8 @@
 <title>Happy New Year 2027</title>
 <link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
 <style>
+  * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  img { pointer-events:none; -webkit-user-drag:none; }
   body { --orb:#fff1a8; --hill:#8aa6c9; --sea:#5aa6c4; --sky:linear-gradient(#5b8fd0,#b9d3ee 40%,#ffd9b0 70%); margin:0; color:#fff; font-family:Nunito,system-ui,sans-serif; text-align:center; }
   body.day { --orb:#fff7c2; --sky:linear-gradient(#3f7fc4,#a9d4f5 45%,#e4f4ff 70%); }
   body.sunset { --orb:#ffe08a; --hill:#a85c86; --sea:#8d4d7e; --sky:linear-gradient(#2c1f5e,#7b3f8c 22%,#e0607e 42%,#ff9e5e 58%,#ffd27a 70%); }
@@ -44,19 +46,48 @@
 
   #page { display:none; padding:0 15px; }
   .phase { min-height:100vh; min-height:100svh; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:20px 0; box-sizing:border-box; }
-  .photo { width:min(70vw,260px); aspect-ratio:1; object-fit:cover; border:8px solid #fff; box-shadow:0 5px 15px #0004; transform:rotate(-3deg); }
+  .photo { width:min(70vw,260px); aspect-ratio:1; object-fit:cover; border:8px solid #fff; box-shadow:0 5px 15px #0004; transform:rotate(-3deg); animation:develop 3s ease-out both; }
+  @keyframes develop { from { opacity:0; filter:blur(12px) sepia(1) brightness(1.8); } 40% { opacity:1; } }
+  .heart { position:fixed; bottom:-30px; pointer-events:none; z-index:9; animation:heart-rise 3s ease-in forwards; }
+  @keyframes heart-rise { to { transform:translateY(-80vh); opacity:0; } }
   .player { display:flex; align-items:center; gap:10px; width:280px; margin:25px 0; padding:8px; border-radius:18px; background:#ff6f9f; }
   .player img { width:48px; height:48px; border-radius:10px; object-fit:cover; }
   .player b { flex:1; text-align:left; }
   .player button { width:40px; height:40px; border:0; border-radius:50%; }
+  .player {
+    background:linear-gradient(135deg,#2a0d05,#8a3216 60%,#d9793a);
+    border:2px solid #f6c58a;
+    color:#fff3e0;
+    box-shadow:0 0 18px #f29b4d88;
+    font-family:Georgia,serif;
+  }
+  .player img { border:1px solid #f6c58a; }
+  .player b { letter-spacing:1px; font-size:14px; }
+  .player b small { display:block; color:#ffd7a8; font-weight:400; letter-spacing:0; font-size:11px; }
+  .player button { background:#fff0d9; color:#8a3216; }
   .scroll-hint { font-weight:800; text-shadow:0 2px 8px #0009; animation:bob 1.2s ease-in-out infinite alternate; }
 
-  .letter { box-sizing:border-box; width:100%; max-width:400px; padding:25px 20px; border-radius:24px; background:linear-gradient(160deg,#fffe,#ffeef4dd); color:#6d3b50; line-height:1.7; clip-path:none; transition:none; }
+  .letter { box-sizing:border-box; width:100%; max-width:400px; padding:25px 20px; border-radius:24px; background:rgba(255,250,252,.65); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); color:#4a2233; line-height:1.7; clip-path:none; transition:none; }
   .letter::before { content:"💌"; display:block; font-size:40px; }
   .letter p { text-align:left; opacity:0; transform:translateY(30px); transition:opacity .7s, transform .7s; }
   .letter p:first-of-type { font-size:28px; }
   .letter p.seen { opacity:1; transform:none; }
 
+  .photo-wrap { position:relative; width:min(70vw,276px); margin:0 auto; cursor:pointer; }
+  .photo-wrap .photo { display:block; box-sizing:border-box; width:100%; margin:0 auto; }
+  .photo-wrap .photo { border-color:#fff; }
+  .rip { position:absolute; inset:-6px; display:flex; align-items:center; justify-content:center; font:bold 20px Georgia,serif; color:#fff; text-shadow:0 2px 4px #0008;
+    background:linear-gradient(#fff,#fff) top/100% 4px no-repeat, linear-gradient(#fff,#fff) bottom/100% 4px no-repeat,
+      repeating-linear-gradient(45deg,#7b45b5 0 14px,#9d6bd6 14px 28px);
+    transition:transform .9s ease-in, opacity .9s ease-in; }
+  .rip-left { border-left:4px solid #fff; clip-path:polygon(0 0,55% 0,46% 15%,56% 30%,45% 45%,55% 60%,44% 75%,54% 90%,48% 100%,0 100%); }
+  .rip-right { border-right:4px solid #fff; clip-path:polygon(55% 0,100% 0,100% 100%,48% 100%,54% 90%,44% 75%,55% 60%,45% 45%,56% 30%,46% 15%); }
+  .photo-wrap.is-open .rip-left { transform:translate(-90px,40px) rotate(-25deg); opacity:0; }
+  .photo-wrap.is-open .rip-right { transform:translate(90px,40px) rotate(25deg); opacity:0; }
+  .photo-wrap.is-open .photo { animation:reveal .9s ease-out; }
+  .tapme { font-size:14px; margin:14px 0 0; }
+
+  @keyframes reveal { from { transform:scale(.7) rotate(5deg); filter:brightness(2); } }
   @keyframes rise { from { opacity:0; transform:translateY(24px); } }
   @keyframes bob { to { transform:translateY(8px); } }
   @keyframes fold { to { transform:rotateX(-90deg); } }
@@ -82,7 +113,7 @@
     <img class="photo" src="photo.jpg" alt="Our photo">
     <div class="player">
       <img src="cover.jpg" alt="Music cover">
-      <b>My Song Title</b>
+      <b>A Thousand Years</b>
       <button id="play" aria-label="Play or pause">▶</button>
     </div>
     <p class="scroll-hint">Scroll down ↓</p>
@@ -108,9 +139,38 @@
 <audio id="song" loop preload="none" src="music.mp3"></audio>
 
 <script>
+["contextmenu", "copy", "cut", "paste", "dragstart", "selectstart"].forEach(type =>
+  document.addEventListener(type, e => e.preventDefault()));
+
 const $ = id => document.getElementById(id);
 const song = $("song");
 const letter = document.querySelector(".letter");
+const photo = document.querySelector(".photo");
+const photoWrap = document.createElement("div");
+photoWrap.className = "photo-wrap";
+photoWrap.setAttribute("role", "button");
+photoWrap.setAttribute("tabindex", "0");
+photoWrap.setAttribute("aria-label", "Unwrap the photo");
+photo.before(photoWrap);
+photoWrap.append(photo);
+photoWrap.insertAdjacentHTML("beforeend", '<div class="rip rip-left">💜 Tap me</div><div class="rip rip-right">💜 Tap me</div>');
+const photoHint = document.createElement("p");
+photoHint.className = "tapme";
+photoHint.textContent = "Tap to unwrap your surprise 🎁";
+photoWrap.after(photoHint);
+function unwrapPhoto() {
+  if (photoWrap.classList.contains("is-open")) return;
+  photoWrap.classList.add("is-open");
+  photoWrap.setAttribute("aria-label", "Photo unwrapped");
+  photoHint.textContent = "Surprise! 💜";
+}
+photoWrap.addEventListener("click", unwrapPhoto);
+photoWrap.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    unwrapPhoto();
+  }
+});
 const preview = location.search.slice(1);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -214,8 +274,20 @@ function reset() {
   stub.style.opacity = "";
   place();
 }
+function hearts() {
+  for (let i = 0; i < 10; i++) {
+    const heart = document.createElement("div");
+    heart.className = "heart";
+    heart.textContent = "💗";
+    heart.style.left = Math.random() * 90 + "%";
+    heart.style.animationDelay = i * .25 + "s";
+    document.body.appendChild(heart);
+    heart.addEventListener("animationend", () => heart.remove(), { once: true });
+  }
+}
 function tear() {
   busy = true;
+  hearts();
   song.play().catch(() => {});
   holes.forEach(h => h.style.opacity = 0);
   main.style.transition = stub.style.transition = "transform .5s ease-in, opacity .5s";
@@ -244,6 +316,34 @@ btn.onpointerup = () => {
 };
 btn.onpointercancel = () => { start = null; reset(); };
 btn.onclick = e => { if (e.detail === 0 && !busy) tear(); };
+</script>
+<style>
+  .meteor { position:fixed; width:110px; height:2px; z-index:9; pointer-events:none; border-radius:2px;
+    background:linear-gradient(90deg,transparent,#d9c2ff,#fff); filter:drop-shadow(0 0 4px #fff);
+    animation:meteor 1.3s ease-in forwards; }
+  @keyframes meteor {
+    from { opacity:0; transform:rotate(30deg) translateX(0); }
+    20% { opacity:1; }
+    to { opacity:0; transform:rotate(30deg) translateX(320px); }
+  }
+</style>
+<script>
+(() => {
+  const test = location.search === "?star";
+
+  setInterval(() => {
+    const now = new Date();
+    const itsTime = now.getHours() === 21 && now.getMinutes() === 30;
+    if (document.hidden || !(itsTime || test)) return;
+
+    const star = document.createElement("div");
+    star.className = "meteor";
+    star.style.left = Math.random() * 70 - 10 + "%";
+    star.style.top = Math.random() * 40 + "%";
+    document.body.appendChild(star);
+    star.onanimationend = () => star.remove();
+  }, 700);
+})();
 </script>
 </body>
 </html>
