@@ -36,6 +36,7 @@
 
   .btn, .ticket span, .letter, .player { border:1px solid #fff9; box-shadow:inset 0 1px 1px #fff, inset 0 -8px 16px #ffffff30, 0 6px 16px #0003; }
   .btn { font:800 20px Nunito,system-ui,sans-serif; padding:13px 30px; border-radius:30px; background:linear-gradient(135deg,#ffb3cc,#ff6f9f); color:#fff; cursor:pointer; }
+  .fullscreen-link { padding:9px 18px; font-size:15px; background:linear-gradient(135deg,#8b7390,#5d4d6f); }
   .btn.ticket { display:inline-flex; padding:0; border:0; background:none; box-shadow:none; touch-action:none; }
   .ticket span { padding:15px 24px; background:linear-gradient(135deg,#ffffff77,#ffffff22 50%,#ff6f9fcc); }
   .ticket .main { border-radius:28px 6px 6px 28px; }
@@ -43,6 +44,14 @@
   .ticket .holes { display:flex; flex-direction:column; justify-content:space-evenly; padding:0 1px; border:0; background:none; box-shadow:none; }
   .holes i { width:4px; height:4px; border-radius:50%; background:#fff; }
   button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+
+  #fullscreen-prompt { width:min(340px, calc(100% - 48px)); padding:26px 22px; border:1px solid #ffffffaa; border-radius:22px; background:linear-gradient(145deg,#fff9fc,#f8ddeb); color:#4a2233; text-align:center; box-shadow:0 12px 40px #0005; }
+  #fullscreen-prompt::backdrop { background:#090817aa; backdrop-filter:blur(5px); }
+  #fullscreen-prompt h2 { margin:0 0 8px; font-family:"Berkshire Swash",cursive; font-size:27px; font-weight:400; }
+  #fullscreen-prompt p { margin:0 0 20px; line-height:1.5; }
+  .prompt-actions { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+  .prompt-actions .btn { padding:10px 16px; font-size:16px; }
+  .prompt-actions .skip { background:linear-gradient(135deg,#8b7390,#5d4d6f); }
 
   #page { display:none; padding:0 15px; }
   .phase { min-height:100vh; min-height:100svh; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:20px 0; box-sizing:border-box; }
@@ -105,8 +114,18 @@
   <p id="date"></p>
   <h1>Happy New Year<br>2027</h1>
   <button class="btn ticket" id="open"><span class="main">💌 Read Letter</span><span class="holes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="stub" aria-hidden="true">✂</span></button>
-  <p class="hint">Tap, or pull the stub to tear it open</p>
+  <p><button class="btn fullscreen-link" id="show-fullscreen">Fullscreen options</button></p>
+  <p class="hint">Tap the ticket or choose fullscreen options, or pull the stub to tear it open</p>
 </div>
+
+<dialog id="fullscreen-prompt" aria-labelledby="fullscreen-title" aria-describedby="fullscreen-description">
+  <h2 id="fullscreen-title">A little suggestion ✨</h2>
+  <p id="fullscreen-description">Fullscreen makes the letter feel more special. Would you like to turn it on?</p>
+  <div class="prompt-actions">
+    <button class="btn" id="fullscreen-yes">Go fullscreen</button>
+    <button class="btn skip" id="fullscreen-no">Not now</button>
+  </div>
+</dialog>
 
 <div id="page">
   <section class="phase">
@@ -258,7 +277,27 @@ $("back").addEventListener("click", () => lines.forEach(p => p.classList.remove(
 
 // Tear button: the stub follows your finger
 const btn = $("open"), main = btn.querySelector(".main"), stub = btn.querySelector(".stub"), holes = btn.querySelectorAll(".holes i");
+const fullscreenPrompt = $("fullscreen-prompt");
 let start = null, x = 0, y = 0, broken = false, busy = false;
+$("show-fullscreen").onclick = askFullscreen;
+
+function askFullscreen() {
+  if (!busy && !fullscreenPrompt.open) fullscreenPrompt.showModal();
+}
+function continueToLetter(useFullscreen) {
+  fullscreenPrompt.close();
+  if (useFullscreen && document.documentElement.requestFullscreen) {
+    const result = document.documentElement.requestFullscreen();
+    if (result && result.catch) result.catch(() => {});
+  }
+  tear();
+}
+$("fullscreen-yes").onclick = () => continueToLetter(true);
+$("fullscreen-no").onclick = () => continueToLetter(false);
+fullscreenPrompt.addEventListener("cancel", e => {
+  e.preventDefault();
+  continueToLetter(false);
+});
 
 function place() {
   const d = Math.hypot(x, y);
@@ -311,11 +350,11 @@ btn.onpointermove = e => {
 btn.onpointerup = () => {
   if (!start) return;
   start = null;
-  if (broken || Math.hypot(x, y) < 6) tear();
-  else reset();
+  if (broken) tear();
+  else askFullscreen();
 };
 btn.onpointercancel = () => { start = null; reset(); };
-btn.onclick = e => { if (e.detail === 0 && !busy) tear(); };
+btn.onclick = () => askFullscreen();
 </script>
 <style>
   .meteor { position:fixed; width:110px; height:2px; z-index:9; pointer-events:none; border-radius:2px;
@@ -333,7 +372,8 @@ btn.onclick = e => { if (e.detail === 0 && !busy) tear(); };
 
   setInterval(() => {
     const now = new Date();
-    const itsTime = now.getHours() === 21 && now.getMinutes() === 30;
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    const itsTime = minutes >= 21 * 60 + 30 || minutes < 3 * 60;
     if (document.hidden || !(itsTime || test)) return;
 
     const star = document.createElement("div");
